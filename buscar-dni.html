@@ -1,0 +1,646 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Buscar DNI - Consulta Reniec</title>
+  <script src="https://unpkg.com/vue@3/dist/vue.global.js"></script>
+  <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
+  <style>
+    * { margin: 0; padding: 0; box-sizing: border-box; }
+    
+    :root {
+      --primary: #6366f1;
+      --primary-dark: #4f46e5;
+      --primary-light: #818cf8;
+      --success: #10b981;
+      --error: #ef4444;
+      --bg: #f8fafc;
+      --card-bg: #ffffff;
+      --text: #1e293b;
+      --text-muted: #64748b;
+      --border: #e2e8f0;
+      --shadow: 0 10px 40px -10px rgba(0,0,0,0.15);
+      --shadow-sm: 0 2px 8px rgba(0,0,0,0.08);
+    }
+
+    body {
+      font-family: 'Segoe UI', -apple-system, BlinkMacSystemFont, Roboto, sans-serif;
+      background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+      min-height: 100vh;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      padding: 20px;
+    }
+
+    .container {
+      width: 100%;
+      max-width: 520px;
+    }
+
+    .logo {
+      text-align: center;
+      margin-bottom: 24px;
+    }
+
+    .logo-icon {
+      width: 80px;
+      height: 80px;
+      background: white;
+      border-radius: 20px;
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      box-shadow: var(--shadow);
+      margin-bottom: 16px;
+    }
+
+    .logo-icon i {
+      font-size: 2.5rem;
+      color: var(--primary);
+    }
+
+    .logo h1 {
+      color: white;
+      font-size: 1.8rem;
+      font-weight: 700;
+      text-shadow: 0 2px 4px rgba(0,0,0,0.2);
+    }
+
+    .logo p {
+      color: rgba(255,255,255,0.85);
+      margin-top: 4px;
+    }
+
+    .card {
+      background: var(--card-bg);
+      border-radius: 20px;
+      box-shadow: var(--shadow);
+      overflow: hidden;
+    }
+
+    .card-header {
+      background: linear-gradient(135deg, var(--primary) 0%, var(--primary-dark) 100%);
+      padding: 24px;
+      text-align: center;
+    }
+
+    .card-header h2 {
+      color: white;
+      font-size: 1.4rem;
+      font-weight: 600;
+    }
+
+    .card-body {
+      padding: 28px;
+    }
+
+    .search-box {
+      display: flex;
+      gap: 12px;
+      margin-bottom: 20px;
+    }
+
+    .input-wrapper {
+      flex: 1;
+      position: relative;
+    }
+
+    .input-wrapper i {
+      position: absolute;
+      left: 14px;
+      top: 50%;
+      transform: translateY(-50%);
+      color: var(--text-muted);
+      font-size: 1rem;
+    }
+
+    input {
+      width: 100%;
+      padding: 16px 16px 16px 44px;
+      font-size: 1.1rem;
+      border: 2px solid var(--border);
+      border-radius: 12px;
+      outline: none;
+      transition: all 0.3s ease;
+      font-family: inherit;
+    }
+
+    input:focus {
+      border-color: var(--primary);
+      box-shadow: 0 0 0 4px rgba(99, 102, 241, 0.15);
+    }
+
+    input::placeholder {
+      color: var(--text-muted);
+    }
+
+    button.search-btn {
+      padding: 16px 28px;
+      background: linear-gradient(135deg, var(--primary) 0%, var(--primary-dark) 100%);
+      color: white;
+      border: none;
+      border-radius: 12px;
+      font-size: 1rem;
+      font-weight: 600;
+      cursor: pointer;
+      transition: all 0.3s ease;
+      display: flex;
+      align-items: center;
+      gap: 8px;
+    }
+
+    button.search-btn:hover:not(:disabled) {
+      transform: translateY(-2px);
+      box-shadow: 0 8px 20px rgba(99, 102, 241, 0.4);
+    }
+
+    button.search-btn:disabled {
+      opacity: 0.6;
+      cursor: not-allowed;
+    }
+
+    .error-msg {
+      background: #fef2f2;
+      border: 1px solid #fecaca;
+      color: var(--error);
+      padding: 14px 18px;
+      border-radius: 10px;
+      margin-bottom: 20px;
+      display: flex;
+      align-items: center;
+      gap: 10px;
+      animation: shake 0.5s ease;
+    }
+
+    .error-msg i {
+      font-size: 1.2rem;
+    }
+
+    @keyframes shake {
+      0%, 100% { transform: translateX(0); }
+      25% { transform: translateX(-5px); }
+      75% { transform: translateX(5px); }
+    }
+
+    .result-container {
+      animation: slideUp 0.4s ease;
+    }
+
+    @keyframes slideUp {
+      from { opacity: 0; transform: translateY(20px); }
+      to { opacity: 1; transform: translateY(0); }
+    }
+
+    .main-info {
+      display: flex;
+      align-items: center;
+      gap: 20px;
+      padding: 24px;
+      background: linear-gradient(135deg, #f0f9ff 0%, #e0f2fe 100%);
+      border-radius: 16px;
+      margin-bottom: 20px;
+    }
+
+    .avatar {
+      width: 80px;
+      height: 80px;
+      background: linear-gradient(135deg, var(--primary) 0%, var(--primary-dark) 100%);
+      border-radius: 50%;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      color: white;
+      font-size: 2rem;
+      font-weight: 700;
+      box-shadow: 0 4px 12px rgba(99, 102, 241, 0.3);
+      flex-shrink: 0;
+    }
+
+    .person-info {
+      flex: 1;
+    }
+
+    .person-name {
+      font-size: 1.3rem;
+      font-weight: 700;
+      color: var(--text);
+      margin-bottom: 6px;
+    }
+
+    .person-dni {
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+      background: var(--primary);
+      color: white;
+      padding: 6px 12px;
+      border-radius: 20px;
+      font-size: 0.85rem;
+      font-weight: 600;
+    }
+
+    .verification-badge {
+      display: inline-flex;
+      align-items: center;
+      gap: 4px;
+      background: var(--success);
+      color: white;
+      padding: 4px 10px;
+      border-radius: 12px;
+      font-size: 0.75rem;
+      font-weight: 600;
+      margin-top: 8px;
+    }
+
+    .details-section {
+      margin-bottom: 20px;
+    }
+
+    .section-title {
+      font-size: 0.9rem;
+      font-weight: 600;
+      color: var(--text-muted);
+      text-transform: uppercase;
+      letter-spacing: 0.5px;
+      margin-bottom: 12px;
+      display: flex;
+      align-items: center;
+      gap: 8px;
+    }
+
+    .section-title i {
+      color: var(--primary);
+    }
+
+    .detail-grid {
+      display: grid;
+      grid-template-columns: repeat(2, 1fr);
+      gap: 10px;
+    }
+
+    @media (max-width: 480px) {
+      .detail-grid {
+        grid-template-columns: 1fr;
+      }
+    }
+
+    .detail-item {
+      background: #f8fafc;
+      padding: 14px 16px;
+      border-radius: 10px;
+      border: 1px solid var(--border);
+    }
+
+    .detail-label {
+      font-size: 0.8rem;
+      color: var(--text-muted);
+      margin-bottom: 4px;
+    }
+
+    .detail-value {
+      font-size: 0.95rem;
+      font-weight: 600;
+      color: var(--text);
+    }
+
+    .json-section {
+      background: #1e293b;
+      border-radius: 12px;
+      overflow: hidden;
+      margin-top: 20px;
+    }
+
+    .json-header {
+      background: #0f172a;
+      padding: 12px 16px;
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+    }
+
+    .json-header span {
+      color: #94a3b8;
+      font-size: 0.85rem;
+      font-weight: 500;
+    }
+
+    .json-toggle {
+      background: var(--primary);
+      border: none;
+      color: white;
+      padding: 6px 12px;
+      border-radius: 6px;
+      cursor: pointer;
+      font-size: 0.8rem;
+    }
+
+    .json-content {
+      padding: 16px;
+      max-height: 300px;
+      overflow: auto;
+    }
+
+    .json-content pre {
+      color: #e2e8f0;
+      font-family: 'Monaco', 'Consolas', monospace;
+      font-size: 0.85rem;
+      line-height: 1.5;
+      white-space: pre-wrap;
+      word-break: break-all;
+    }
+
+    .loading {
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+      padding: 40px;
+      gap: 16px;
+    }
+
+    .spinner {
+      width: 48px;
+      height: 48px;
+      border: 4px solid var(--border);
+      border-top-color: var(--primary);
+      border-radius: 50%;
+      animation: spin 1s linear infinite;
+    }
+
+    @keyframes spin {
+      to { transform: rotate(360deg); }
+    }
+
+    .loading-text {
+      color: var(--text-muted);
+      font-size: 0.95rem;
+    }
+
+    .empty-state {
+      text-align: center;
+      padding: 40px 20px;
+      color: var(--text-muted);
+    }
+
+    .empty-state i {
+      font-size: 3rem;
+      margin-bottom: 16px;
+      color: var(--border);
+    }
+
+    .clear-btn {
+      background: #f1f5f9;
+      border: 1px solid var(--border);
+      color: var(--text-muted);
+      padding: 10px 20px;
+      border-radius: 8px;
+      cursor: pointer;
+      font-size: 0.9rem;
+      display: flex;
+      align-items: center;
+      gap: 6px;
+      margin: 0 auto 20px;
+      transition: all 0.2s;
+    }
+
+    .clear-btn:hover {
+      background: #e2e8f0;
+      color: var(--text);
+    }
+  </style>
+</head>
+<body>
+  <div id="app">
+    <div class="container">
+      <div class="logo">
+        <div class="logo-icon">
+          <i class="fas fa-id-card"></i>
+        </div>
+        <h1>Consulta DNI</h1>
+        <p>Reniec - Búsqueda de datos personales</p>
+      </div>
+
+      <div class="card">
+        <div class="card-header">
+          <h2><i class="fas fa-search"></i> Ingrese número de DNI</h2>
+        </div>
+        
+        <div class="card-body">
+          <div class="search-box">
+            <div class="input-wrapper">
+              <i class="fas fa-user"></i>
+              <input 
+                v-model="dni" 
+                type="text" 
+                placeholder="Ej: 70884281"
+                maxlength="8"
+                @keyup.enter="searchDni"
+                @input="dni = dni.replace(/\D/g, '')"
+              >
+            </div>
+            <button 
+              class="search-btn" 
+              @click="searchDni" 
+              :disabled="loading || dni.length !== 8"
+            >
+              <i :class="loading ? 'fas fa-spinner fa-spin' : 'fas fa-search'"></i>
+              <span>{{ loading ? 'Buscando' : 'Buscar' }}</span>
+            </button>
+          </div>
+
+          <div v-if="error" class="error-msg">
+            <i class="fas fa-exclamation-circle"></i>
+            <span>{{ error }}</span>
+          </div>
+
+          <div v-if="loading" class="loading">
+            <div class="spinner"></div>
+            <span class="loading-text">Consultando datos...</span>
+          </div>
+
+          <div v-else-if="result" class="result-container">
+            <button class="clear-btn" @click="clearSearch">
+              <i class="fas fa-times"></i> Nueva búsqueda
+            </button>
+
+            <div class="main-info">
+              <div class="avatar">
+                {{ getInitials(result.nombres) }}
+              </div>
+              <div class="person-info">
+                <div class="person-name">
+                  {{ result.nombres }} {{ result.apellidoPaterno }} {{ result.apellidoMaterno }}
+                </div>
+                <div class="person-dni">
+                  <i class="fas fa-id-card"></i>
+                  {{ result.dni }}
+                </div>
+                <div v-if="result.codigoVerificacion" class="verification-badge">
+                  <i class="fas fa-check-circle"></i>
+                  Verificado
+                </div>
+              </div>
+            </div>
+
+            <div class="details-section">
+              <div class="section-title">
+                <i class="fas fa-info-circle"></i>
+                Datos adicionales
+              </div>
+              <div class="detail-grid">
+                <div v-if="result.apellidoPaterno" class="detail-item">
+                  <div class="detail-label">Apellido Paterno</div>
+                  <div class="detail-value">{{ result.apellidoPaterno }}</div>
+                </div>
+                <div v-if="result.apellidoMaterno" class="detail-item">
+                  <div class="detail-label">Apellido Materno</div>
+                  <div class="detail-value">{{ result.apellidoMaterno }}</div>
+                </div>
+                <div v-if="result.nombres" class="detail-item">
+                  <div class="detail-label">Nombres</div>
+                  <div class="detail-value">{{ result.nombres }}</div>
+                </div>
+                <div v-if="result.codigoVerificacion" class="detail-item">
+                  <div class="detail-label">Código Verificación</div>
+                  <div class="detail-value">{{ result.codigoVerificacion }}</div>
+                </div>
+              </div>
+            </div>
+
+            <div v-for="(value, key) in extraFields" :key="key" class="details-section">
+              <div class="section-title">
+                <i class="fas fa-database"></i>
+                {{ formatKey(key) }}
+              </div>
+              <div class="detail-grid">
+                <div class="detail-item">
+                  <div class="detail-label">{{ formatKey(key) }}</div>
+                  <div class="detail-value">{{ formatValue(value) }}</div>
+                </div>
+              </div>
+            </div>
+
+            <div class="json-section">
+              <div class="json-header">
+                <span><i class="fas fa-code"></i> Respuesta JSON</span>
+                <button class="json-toggle" @click="showJson = !showJson">
+                  {{ showJson ? 'Ocultar' : 'Ver' }}
+                </button>
+              </div>
+              <div v-if="showJson" class="json-content">
+                <pre>{{ JSON.stringify(result, null, 2) }}</pre>
+              </div>
+            </div>
+          </div>
+
+          <div v-else-if="!loading && !error" class="empty-state">
+            <i class="fas fa-user-search"></i>
+            <p>Ingrese un número de DNI para realizar la búsqueda</p>
+          </div>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <script>
+    const { createApp, ref, computed } = Vue
+    
+    createApp({
+      setup() {
+        const dni = ref('')
+        const loading = ref(false)
+        const error = ref('')
+        const result = ref(null)
+        const showJson = ref(false)
+
+        const API_URL = 'https://my.apiconsulta.dev/api/dni'
+        const TOKEN = '06922f498f79982b3e5a6dcb20786a62652152aafd73faf5a7aacdffd92bbd00'
+
+        const extraFields = computed(() => {
+          if (!result.value) return {}
+          const known = ['dni', 'nombres', 'apellidoPaterno', 'apellidoMaterno', 'codigoVerificacion']
+          const extra = {}
+          for (const [key, value] of Object.entries(result.value)) {
+            if (!known.includes(key) && value !== null && value !== undefined) {
+              extra[key] = value
+            }
+          }
+          return extra
+        })
+
+        function getInitials(nombre) {
+          if (!nombre) return '?'
+          return nombre.charAt(0).toUpperCase()
+        }
+
+        function formatKey(key) {
+          return key.replace(/_/g, ' ').replace(/\b\w/g, l => l.toUpperCase())
+        }
+
+        function formatValue(value) {
+          if (typeof value === 'object') return JSON.stringify(value)
+          return value
+        }
+
+        async function searchDni() {
+          if (dni.value.length !== 8) {
+            error.value = 'El DNI debe tener exactamente 8 dígitos'
+            return
+          }
+
+          loading.value = true
+          error.value = ''
+          result.value = null
+          showJson.value = false
+
+          try {
+            const response = await fetch(API_URL, {
+              method: 'POST',
+              headers: {
+                'Authorization': `Bearer ${TOKEN}`,
+                'Content-Type': 'application/json'
+              },
+              body: JSON.stringify({ dni: dni.value })
+            })
+
+            const data = await response.json()
+
+            if (data.success && data.data) {
+              result.value = data.data
+            } else {
+              error.value = data.message || 'No se encontraron resultados para este DNI'
+            }
+          } catch (e) {
+            error.value = 'Error de conexión. Verifica tu conexión a internet.'
+          } finally {
+            loading.value = false
+          }
+        }
+
+        function clearSearch() {
+          dni.value = ''
+          result.value = null
+          error.value = ''
+          showJson.value = false
+        }
+
+        return {
+          dni,
+          loading,
+          error,
+          result,
+          showJson,
+          extraFields,
+          getInitials,
+          formatKey,
+          formatValue,
+          searchDni,
+          clearSearch
+        }
+      }
+    }).mount('#app')
+  </script>
+</body>
+</html>
